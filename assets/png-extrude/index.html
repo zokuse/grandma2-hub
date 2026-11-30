@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PNG Extruder</title>
+    <link rel="stylesheet" href="../shared.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+</head>
+<body>
+
+    <div class="status-header-card glassy-surface">
+        <div>
+            <h1 class="main-title">PNG Extruder</h1>
+        </div>
+        <div class="header-actions">
+            <button class="btn-header btn-header-ghost" id="btn-add-files" onclick="selectPngFiles()" title="Select one or more transparent PNG images">
+                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                Add PNG
+            </button>
+            <button class="btn-header btn-header-ghost" id="btn-clear-files" onclick="clearQueue()" disabled title="Clear all loaded PNGs">
+                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>
+                Clear
+            </button>
+            <div class="header-divider"></div>
+            <button class="btn-header btn-header-ghost" id="btn-open-folder" onclick="openOutputFolder()" disabled title="Open output folder in File Explorer">
+                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+                Open Folder
+            </button>
+            <button class="btn-header btn-header-primary" id="btn-export" onclick="exportAllModels()" disabled title="Export 3D model files">
+                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                <span id="lbl-export-btn">Export</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="layout-grid">
+        <!-- LEFT SIDEBAR -->
+        <div class="glassy-surface sidebar-card extrude-sidebar">
+            <!-- PRESET -->
+            <div class="extrude-section">
+                <h2 class="list-header">Preset</h2>
+                <div class="form-group compact-group">
+                    <select class="form-control" id="preset-select" onchange="applyPreset(this.value)">
+                        <option value="stage">Stage Piece / Backdrop</option>
+                        <option value="logo">Logo / Signage</option>
+                        <option value="mascot">Mascot / Character</option>
+                        <option value="text">Solid Text / Plain Cutout</option>
+                        <option value="layers">Multi-Layer Set (Same Canvas)</option>
+                    </select>
+                </div>
+                <div class="preset-summary-box">
+                    <span id="lbl-preset-summary">Textured · Sharp silhouette (Smooth 0.8 px)</span>
+                    <button type="button" class="preset-reset-link" id="btn-reset-preset" onclick="resetRefinementToPreset()" style="display: none;">Reset</button>
+                </div>
+            </div>
+
+            <!-- DIMENSIONS -->
+            <div class="extrude-section">
+                <h2 class="list-header">Model Size</h2>
+                <div class="two-col-fields">
+                    <div class="form-group compact-group">
+                        <label id="lbl-primary-dim" for="inp-dim">Height (m)</label>
+                        <input type="number" class="form-control" id="inp-dim" value="4.0" min="0.01" max="500" step="0.1" oninput="onDimensionInput()">
+                    </div>
+                    <div class="form-group compact-group">
+                        <label for="inp-depth-mm">Thickness (mm)</label>
+                        <input type="number" class="form-control" id="inp-depth-mm" value="50" min="1" max="10000" step="5" oninput="onDimensionInput()">
+                    </div>
+                </div>
+            </div>
+
+            <!-- EXPORT FORMAT -->
+            <div class="extrude-section">
+                <h2 class="list-header">Export Format</h2>
+                <div class="format-pills">
+                    <label class="format-pill active" id="pill-obj" title="Exports .obj + .mtl + texture PNG — use this for Syncronorm Depence and Blender">
+                        <input type="checkbox" id="fmt-obj" checked onchange="onFormatChange()">
+                        <span class="format-ext">OBJ</span>
+                        <span class="format-desc">Depence / Blender</span>
+                    </label>
+                    <label class="format-pill active" id="pill-glb" title="Single self-contained .glb file — use this for Capture and GrandMA3">
+                        <input type="checkbox" id="fmt-glb" checked onchange="onFormatChange()">
+                        <span class="format-ext">GLB</span>
+                        <span class="format-desc">Capture / MA3</span>
+                    </label>
+                    <label class="format-pill" id="pill-stl" title="Geometry-only .stl mesh for 3D printing">
+                        <input type="checkbox" id="fmt-stl" onchange="onFormatChange()">
+                        <span class="format-ext">STL</span>
+                        <span class="format-desc">3D Print</span>
+                    </label>
+                </div>
+                <div class="field-hint">Tip: Import <strong>.obj</strong> in Syncronorm Depence (Depence does not support .glb).</div>
+
+                <div class="out-folder-box">
+                    <div class="out-folder-top">
+                        <span class="out-folder-label">Save Folder</span>
+                        <div class="out-folder-actions">
+                            <button type="button" class="btn-mini" onclick="chooseOutputFolder()">Change</button>
+                            <button type="button" class="btn-mini" id="btn-reset-outdir" onclick="resetOutputFolder()" style="display: none;">Auto</button>
+                        </div>
+                    </div>
+                    <div class="out-folder-path" id="lbl-outdir" title="Exports next to each source PNG by default">Same as PNG file</div>
+                </div>
+            </div>
+
+            <!-- COLLAPSIBLE ADVANCED SETTINGS -->
+            <div class="advanced-wrap">
+                <button type="button" class="advanced-toggle-btn" id="btn-advanced-toggle" onclick="toggleAdvancedPanel()">
+                    <span>Advanced Settings</span>
+                    <svg class="adv-chevron" id="adv-chevron" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+
+                <div class="advanced-body" id="advanced-body" style="display: none;">
+                    <div class="adv-note">Automatically configured by your selected Preset. Override only if needed.</div>
+
+                    <label class="switch-row" for="chk-textured">
+                        <div class="switch-meta">
+                            <span class="switch-title">Apply PNG Texture</span>
+                            <span class="switch-sub">Turn off for plain solid-color plates</span>
+                        </div>
+                        <input type="checkbox" id="chk-textured" checked onchange="onAdvancedInput()">
+                        <span class="switch-slider"></span>
+                    </label>
+
+                    <div class="adv-sub-block">
+                        <span class="adv-label">Scale Reference</span>
+                        <div class="seg-toggle" id="mode-toggle">
+                            <button type="button" class="seg-btn active" id="mode-btn-height" onclick="setScaleMode('height')">Artwork Height</button>
+                            <button type="button" class="seg-btn" id="mode-btn-size" onclick="setScaleMode('size')">Full Canvas</button>
+                        </div>
+                    </div>
+
+                    <div class="slider-group">
+                        <div class="slider-label-row">
+                            <span>Edge Smooth</span>
+                            <span class="slider-val" id="val-smooth">0.8 px</span>
+                        </div>
+                        <input type="range" class="extrude-range" id="rng-smooth" min="0" max="4" step="0.1" value="0.8" oninput="onAdvancedInput()">
+                    </div>
+
+                    <div class="slider-group">
+                        <div class="slider-label-row">
+                            <span>Corner Simplify</span>
+                            <span class="slider-val" id="val-simplify">0.0004</span>
+                        </div>
+                        <input type="range" class="extrude-range" id="rng-simplify" min="0.0001" max="0.005" step="0.0001" value="0.0004" oninput="onAdvancedInput()">
+                    </div>
+
+                    <div class="form-group compact-group">
+                        <label for="inp-min-area">Ignore Tiny Specks (&lt; px²)</label>
+                        <input type="number" class="form-control" id="inp-min-area" value="40" min="1" max="50000" step="5" oninput="onAdvancedInput()">
+                    </div>
+
+                    <div class="adv-sub-block" id="adv-per-file-box" style="display: none;">
+                        <span class="adv-label">Selected File Custom Size (Optional)</span>
+                        <div class="two-col-fields">
+                            <div class="form-group compact-group">
+                                <label id="lbl-ovr-dim" for="inp-ovr-dim">Height (m)</label>
+                                <input type="number" class="form-control" id="inp-ovr-dim" placeholder="Global" min="0.01" step="0.1" oninput="onSelectedOverrideInput()">
+                            </div>
+                            <div class="form-group compact-group">
+                                <label for="inp-ovr-depth">Thickness (mm)</label>
+                                <input type="number" class="form-control" id="inp-ovr-depth" placeholder="Global" min="1" step="5" oninput="onSelectedOverrideInput()">
+                            </div>
+                        </div>
+                    </div>
+
+                    <label class="switch-row" for="chk-subfolder">
+                        <div class="switch-meta">
+                            <span class="switch-title">Subfolder per File</span>
+                            <span class="switch-sub">Groups .obj + .mtl + texture in its own folder</span>
+                        </div>
+                        <input type="checkbox" id="chk-subfolder" onchange="onSubfolderChange()">
+                        <span class="switch-slider"></span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT WORKSPACE -->
+        <div class="glassy-surface workspace-container">
+            <!-- CLEAN TOP VIEW BAR -->
+            <div class="workspace-header">
+                <div class="workspace-header-title">
+                    <span id="lbl-active-file">3D PREVIEW</span>
+                    <span class="type-badge" id="lbl-active-res" style="display: none;">—</span>
+                </div>
+
+                <div class="workspace-right-controls" id="workspace-right-controls" style="display: none;">
+                    <div class="view-tools" id="tools-3d">
+                        <button type="button" class="btn-icon tool-toggle" id="btn-toggle-wire" onclick="toggleWireframe()" title="Overlay triangle wireframe">Wireframe</button>
+                        <button type="button" class="btn-icon tool-toggle" id="btn-toggle-stack-preview" onclick="toggleStackPreview()" style="display: none;" title="Preview all layers stacked together">Stack All</button>
+                        <button type="button" class="btn-icon" onclick="reset3DCamera()" title="Reset 3D camera">Reset</button>
+                    </div>
+
+                    <div class="view-tools" id="tools-2d" style="display: none;">
+                        <button type="button" class="btn-icon tool-toggle active" id="btn-toggle-contours" onclick="toggleContours()" title="Toggle cut outline overlay">Cut Line</button>
+                        <button type="button" class="btn-icon" onclick="fit2DView()" title="Fit image in view">Fit</button>
+                    </div>
+
+                    <div class="header-divider" style="height: 20px;"></div>
+
+                    <div class="view-switch">
+                        <button type="button" class="view-switch-btn active" id="btn-view-3d" onclick="switchWorkspaceView('3d')">3D Preview</button>
+                        <button type="button" class="view-switch-btn" id="btn-view-2d" onclick="switchWorkspaceView('2d')">2D Cut Line</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FULL-BLEED CANVAS VIEWPORT -->
+            <div class="workspace-viewport" id="workspace-viewport">
+                <div class="empty-state extrude-empty" id="empty-state" onclick="selectPngFiles()">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+                    <h3>Drop Transparent PNG Here</h3>
+                    <p>Click Add PNG or drag &amp; drop transparent PNGs to preview and export 3D stage plates.</p>
+                </div>
+
+                <!-- Floating Warning Banner (only shown if PNG has an issue) -->
+                <div class="floating-diag" id="diag-strip" style="display: none;"></div>
+
+                <!-- 3D Model Preview (Primary) -->
+                <div class="model-3d-wrap" id="model-view-container"></div>
+
+                <!-- 2D Silhouette Inspector (Optional) -->
+                <div class="canvas-2d-wrap" id="canvas-2d-wrap">
+                    <canvas id="silhouette-canvas"></canvas>
+                </div>
+
+                <!-- Clean Floating Output Specs Pill -->
+                <div class="floating-specs-pill" id="specs-pill" style="display: none;">
+                    <span class="specs-primary" id="stat-dims">—</span>
+                    <span class="specs-sep">·</span>
+                    <span id="stat-shapes">0 shapes</span>
+                    <span class="specs-sep">·</span>
+                    <span id="stat-tris">0 tris</span>
+                    <span class="specs-legend" id="specs-legend-2d" style="display: none;">
+                        <span class="specs-sep">|</span>
+                        <i class="legend-dot outer"></i> Cut
+                        <i class="legend-dot hole"></i> Hole
+                    </span>
+                </div>
+
+                <!-- SLIDING RIGHT PNG DRAWER (like Value Copier Fixtures Panel) -->
+                <div class="png-drawer minimized" id="queue-panel" style="display: none;">
+                    <button type="button" class="btn-toggle-drawer" onclick="togglePngDrawer()" title="Toggle Loaded PNGs">
+                        <svg id="drawer-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                        <span class="drawer-tab-badge" id="drawer-count-tab">0</span>
+                    </button>
+                    <div class="png-drawer-header">
+                        <h2 class="list-header" style="margin: 0; border: none; padding: 0; color: #fff;">Loaded PNGs</h2>
+                        <span class="drawer-header-count" id="drawer-count-header">0</span>
+                    </div>
+                    <div class="png-drawer-content" id="queue-list"></div>
+                    <div class="png-drawer-footer">
+                        <button type="button" class="btn-outline" onclick="selectPngFiles()" style="min-height: 38px; font-size: 12px;">+ Add PNG</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Drag & Drop Overlay -->
+    <div class="drag-overlay" id="drag-overlay">
+        <div class="drag-content">
+            <svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+            <h2>Drop PNG to Extrude</h2>
+        </div>
+    </div>
+
+    <div id="toast-container"></div>
+
+    <div class="modal-overlay" id="loading-overlay">
+        <div class="spinner"></div>
+        <p class="loading-text" id="loading-text">Working...</p>
+    </div>
+
+    <script src="script.bundle.js"></script>
+</body>
+</html>

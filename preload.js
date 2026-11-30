@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 const pkg = require('./package.json');
 
 let instanceCounter = 0;
@@ -104,6 +104,23 @@ function buildBridgeAPI() {
         artnet_stop: makeInvoke('artnet_stop'),
         artnet_poll: makeInvoke('artnet_poll'),
         artnet_get_active_universes: makeInvoke('artnet_get_active_universes'),
+        get_extrude_settings: makeInvoke('get_extrude_settings'),
+        save_extrude_settings: makeInvoke('save_extrude_settings'),
+        select_png_files: makeInvoke('select_png_files'),
+        read_png_file: makeInvoke('read_png_file'),
+        select_output_folder: makeInvoke('select_output_folder'),
+        write_model_files: makeInvoke('write_model_files'),
+        open_output_folder: makeInvoke('open_output_folder'),
+        get_file_path: (file) => {
+            try {
+                if (webUtils && typeof webUtils.getPathForFile === 'function') {
+                    return webUtils.getPathForFile(file) || '';
+                }
+                return (file && file.path) ? file.path : '';
+            } catch (err) {
+                return '';
+            }
+        },
 
         switch_to: (toolId) => {
             ipcRenderer.send('switch-tab', toolId);

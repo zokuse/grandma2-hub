@@ -1,4 +1,4 @@
-const { ipcMain, dialog, app } = require('electron');
+const { ipcMain, dialog, app, shell } = require('electron');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -722,6 +722,148 @@ function registerIpcHandlers() {
             e.senderFrame.send('progress_update', msg);
         } catch (err) {
             e.senderFrame.send('progress_update', `Failed to save texture: ${err.message}`);
+        }
+    });
+
+    const extrudeSettingsFile = path.join(ma2Client._getUserDataDir(), '.ma2_hub_extrude.json');
+
+    ipcMain.handle('get_extrude_settings', async () => {
+        try {
+            if (!fs.existsSync(extrudeSettingsFile)) {
+                return JSON.stringify({ success: true, data: null });
+            }
+            const raw = fs.readFileSync(extrudeSettingsFile, 'utf8');
+            return JSON.stringify({ success: true, data: JSON.parse(raw) });
+        } catch (err) {
+            return JSON.stringify({ success: false, error: err.message });
+        }
+    });
+
+    ipcMain.handle('save_extrude_settings', async (e, jsonStr) => {
+        try {
+            const parsed = JSON.parse(jsonStr);
+            fs.writeFileSync(extrudeSettingsFile, JSON.stringify(parsed, null, 2), 'utf8');
+            return JSON.stringify({ success: true });
+        } catch (err) {
+            return JSON.stringify({ success: false, error: err.message });
+        }
+    });
+
+    ipcMain.handle('select_png_files', async (e, defaultDir) => {
+        try {
+            const opts = {
+                title: 'Select PNG Images',
+                properties: ['openFile', 'multiSelections'],
+                filters: [{ name: 'PNG Images', extensions: ['png'] }]
+            };
+            if (defaultDir && fs.existsSync(defaultDir)) {
+                opts.defaultPath = defaultDir;
+            }
+            const { canceled, filePaths } = await dialog.showOpenDialog(opts);
+            if (canceled || !filePaths || filePaths.length === 0) {
+                return JSON.stringify({ success: false, cancelled: true, error: 'Cancelled' });
+            }
+            return JSON.stringify({
+                success: true,
+                data: {
+                    paths: filePaths,
+                    dir: path.dirname(filePaths[0])
+                }
+            });
+        } catch (err) {
+            return JSON.stringify({ success: false, error: err.message });
+        }
+    });
+
+    ipcMain.handle('read_png_file', async (e, filePath) => {
+        try {
+            if (!filePath || !fs.existsSync(filePath)) {
+                return JSON.stringify({ success: false, error: 'PNG file not found on disk.' });
+            }
+            const stats = fs.statSync(filePath);
+            const buf = fs.readFileSync(filePath);
+            return JSON.stringify({
+                success: true,
+                data: {
+                    path: filePath,
+                    dir: path.dirname(filePath),
+                    name: path.basename(filePath),
+                    sizeBytes: stats.size,
+                    base64: buf.toString('base64')
+                }
+            });
+        } catch (err) {
+            return JSON.stringify({ success: false, error: err.message });
+        }
+    });
+
+    ipcMain.handle('select_output_folder', async (e, defaultDir) => {
+        try {
+            const opts = {
+                title: 'Select Output Folder',
+                properties: ['openDirectory', 'createDirectory']
+            };
+            if (defaultDir && fs.existsSync(defaultDir)) {
+                opts.defaultPath = defaultDir;
+            }
+            const { canceled, filePaths } = await dialog.showOpenDialog(opts);
+            if (canceled || !filePaths || filePaths.length === 0) {
+                return JSON.stringify({ success: false, cancelled: true, error: 'Cancelled' });
+            }
+            return JSON.stringify({ success: true, data: { dir: filePaths[0] } });
+        } catch (err) {
+            return JSON.stringify({ success: false, error: err.message });
+        }
+    });
+
+    ipcMain.handle('write_model_files', async (e, payloadJson) => {
+        try {
+            const payload = JSON.parse(payloadJson);
+            if (!payload.outDir) {
+                return JSON.stringify({ success: false, error: 'No output folder specified.' });
+            }
+            let targetDir = payload.outDir;
+            if (payload.subfolderName) {
+                const safeSub = path.basename(String(payload.subfolderName)).replace(/[<>:"/\\|?*]+/g, '_').trim();
+                if (safeSub) targetDir = path.join(targetDir, safeSub);
+            }
+            fs.mkdirSync(targetDir, { recursive: true });
+
+            const writtenPaths = [];
+            for (const f of (payload.files || [])) {
+                const safeName = path.basename(String(f.filename || ''));
+                if (!safeName) continue;
+                const destPath = path.join(targetDir, safeName);
+                if (f.copyFromPath && fs.existsSync(f.copyFromPath)) {
+                    fs.copyFileSync(f.copyFromPath, destPath);
+                } else if (f.encoding === 'base64') {
+                    fs.writeFileSync(destPath, Buffer.from(f.content || '', 'base64'));
+                } else {
+                    fs.writeFileSync(destPath, String(f.content || ''), 'utf8');
+                }
+                writtenPaths.push(destPath);
+            }
+            return JSON.stringify({
+                success: true,
+                data: { targetDir, writtenPaths }
+            });
+        } catch (err) {
+            return JSON.stringify({ success: false, error: err.message });
+        }
+    });
+
+    ipcMain.handle('open_output_folder', async (e, dirPath) => {
+        try {
+            if (!dirPath || !fs.existsSync(dirPath)) {
+                return JSON.stringify({ success: false, error: 'Output folder does not exist yet.' });
+            }
+            const errMsg = await shell.openPath(dirPath);
+            if (errMsg) {
+                return JSON.stringify({ success: false, error: errMsg });
+            }
+            return JSON.stringify({ success: true });
+        } catch (err) {
+            return JSON.stringify({ success: false, error: err.message });
         }
     });
 }

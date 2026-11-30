@@ -475,12 +475,16 @@ function parsePatchXML(xmlString, keepMoves = false) {
             }
         }
         
-        let targetUni = populatedUniverses[0];
+        let targetUni = (keepMoves && (parsedUniverses[currentUniverse] || liveSeen.has(currentUniverse)))
+            ? currentUniverse
+            : populatedUniverses[0];
         
         if (targetUni) {
             changeUniverse(targetUni);
         } else {
             renderGrid();
+            renderLegend();
+            renderPanels();
         }
         
     } catch(err) { 
@@ -1202,19 +1206,25 @@ function onDragMove(e) {
     }
     e.preventDefault();
 
+    const size = dragState.f.baseFootprint || dragState.f.footprint;
+    const maxStart = Math.max(1, MAX_CHANNELS - size + 1);
     const ch = chFromPoint(e.clientX, e.clientY);
     if (ch !== null) {
-        const size = dragState.f.baseFootprint || dragState.f.footprint;
-        const maxStart = Math.max(1, MAX_CHANNELS - size + 1);
         const addr = Math.max(1, Math.min(maxStart, ch - dragState.grab));
         dragState.target = { universe: currentUniverse, address: addr };
         updateDragPreview();
+    } else {
+        clearDragPreview();
     }
 
     // Hovering a universe button for a moment switches to that universe
     const el = document.elementFromPoint(e.clientX, e.clientY);
     const btn = el && el.closest ? el.closest('.universe-btn') : null;
     const hoverUni = btn ? parseInt(btn.id.replace('uni-btn-', '')) : null;
+    if (hoverUni) {
+        dragState.target = { universe: hoverUni, address: Math.min(dragState.f.address, maxStart) };
+        dragState.bad = false;
+    }
     if (hoverUni && hoverUni !== currentUniverse) {
         if (dwellUni !== hoverUni) {
             clearTimeout(dwellTimer);
@@ -1223,7 +1233,7 @@ function onDragMove(e) {
                 dwellUni = null;
                 if (!dragState) return;
                 changeUniverse(hoverUni);
-                dragState.target = null;
+                dragState.target = { universe: hoverUni, address: Math.min(dragState.f.address, maxStart) };
                 markDragSource();
             }, 450);
         }
@@ -1263,7 +1273,7 @@ function onDragEnd(e) {
 
     let target = st.target;
     // Dropped straight onto a universe button: keep the address, change universe
-    if (st.dropUni && st.dropUni !== st.f.universe && !(target && target.universe === st.dropUni)) {
+    if (st.dropUni) {
         target = { universe: st.dropUni, address: Math.min(st.f.address, Math.max(1, MAX_CHANNELS - (st.f.baseFootprint || st.f.footprint) + 1)) };
     }
     if (!target) return;
@@ -1376,8 +1386,12 @@ function populateLiveAdapters(ips) {
                 const parts = (creds && creds.ip ? creds.ip : '').split('.');
                 if (parts.length !== 4) return;
                 const subnet = parts[0] + '.' + parts[1] + '.' + parts[2] + '.';
-                const match = Array.from(sel.options).find(o => o.value.startsWith(subnet));
-                if (match) { sel.value = match.value; sel.title = match.textContent; }
+                const match = Array.from(sel.options).find(o => o.value.startsWith(subnet) && !o.textContent.includes('(Disconnected)'));
+                if (match) {
+                    sel.value = match.value;
+                    sel.title = match.textContent;
+                    updateLiveUI();
+                }
             } catch (e) {}
         });
     }
@@ -1403,7 +1417,19 @@ function toggleLive() {
     if (liveActive) { stopLive(); return; }
     if (!liveSignalsConnected) {
         pyBridge.artnet_universe_data.connect(onLiveData);
-        pyBridge.artnet_error.connect(msg => showToast("Art-Net: " + msg, "error"));
+        pyBridge.artnet_error.connect(msg => {
+            if (msg && msg.includes('EADDRNOTAVAIL')) {
+                const sel = document.getElementById('live-adapter');
+                if (sel && sel.value !== '0.0.0.0') {
+                    showToast(`Adapter ${sel.value} unavailable. Falling back to All Interfaces.`, "warning", 5000);
+                    sel.value = '0.0.0.0';
+                    onLiveAdapterChange();
+                    return;
+                }
+            }
+            showToast("Art-Net: " + msg, "error");
+            stopLive();
+        });
         liveSignalsConnected = true;
     }
     pyBridge.artnet_start(getLiveBindIp(), resStr => {
@@ -1434,3 +1460,14 @@ document.addEventListener('visibilitychange', () => {
 });
 
 window.addEventListener('pagehide', () => { if (liveActive) stopLive(); });
+
+window.addEventListener('keydown', (e) => {
+    const tag = document.activeElement ? document.activeElement.tagName : '';
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
+        if (moveHistory.length > 0 && !dragState) {
+            e.preventDefault();
+            undoMove();
+        }
+    }
+});
