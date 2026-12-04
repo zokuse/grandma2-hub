@@ -170,6 +170,15 @@ async function handleFile(file) {
     generateXMLFromState();
 }
 
+function escHTML(str) {
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 function renderPreview() {
     const container = document.getElementById('preview-container');
     container.innerHTML = '';
@@ -185,6 +194,7 @@ function renderPreview() {
     const offsetTime = (customOffset !== null && customOffset !== undefined) ? customOffset : currentParsedData.offset;
 
     const markers = currentParsedData.mainMarkers;
+    const rows = [];
 
     markers.forEach((marker, index) => {
         const nextMarker = markers[index + 1];
@@ -193,19 +203,22 @@ function renderPreview() {
             lengthDisplay = Number((nextMarker.time - marker.time).toFixed(2));
         }
         const tcStr = formatTimecodeString(marker.time + offsetTime, fps);
-        const markerName = marker.name || "";
-        const isMain = markerName !== "" ? `<div class="dot"></div>` : "";
-        container.innerHTML += `
+        const rawMarkerName = marker.name || "";
+        const safeMarkerName = escHTML(rawMarkerName);
+        const isMain = rawMarkerName !== "" ? `<div class="dot"></div>` : "";
+        rows.push(`
             <div class="mapping-row">
                 <div class="tc-cue">${index + 1}</div>
                 <div class="tc-timecode">${tcStr.replace('.', ':')}</div>
                 <div class="tc-name-group">
                     ${isMain}
-                    <div class="tc-name" title="${markerName}">${markerName}</div>
+                    <div class="tc-name" title="${safeMarkerName}">${safeMarkerName}</div>
                 </div>
                 <div class="tc-length">${lengthDisplay}s</div>
-            </div>`;
+            </div>`);
     });
+
+    container.innerHTML = rows.join('');
 }
 
 const EXPORT_MODE_DESCRIPTIONS = {
@@ -401,7 +414,7 @@ function doSend(credsStr) {
             exportMode,
             followUpCommands: currentFollowUpCommands,
             executor: { page: parseInt(document.getElementById('exec-page').value, 10) || 1, number: parseInt(document.getElementById('exec-number').value, 10) || 1 }
-        })).then(resStr => { hideLoading(); showToast('Success', 'success'); }).catch(err => { hideLoading(); showToast('Error: ' + err, 'error'); });
+        })).catch(err => { hideLoading(); showToast('Error: ' + err, 'error'); });
     } else {
         hideLoading();
         showToast('Backend update required for this feature.', 'error');

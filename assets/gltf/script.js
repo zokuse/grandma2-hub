@@ -9,10 +9,12 @@ window.unpackGLB = unpackGLB;
 window.switchView = switchView;
 window.filterTextures = filterTextures;
 window.closeLightbox = closeLightbox;
+window.openUnpackedFolder = openUnpackedFolder;
 
 let pyBridge = null;
 let currentFilePath = null;
 let currentView = '2d';
+let lastUnpackedDir = '';
 
 // Suppress harmless Windows/DirectX shader compilation warnings in the terminal
 const originalWarn = console.warn;
@@ -46,6 +48,8 @@ function initBridge() {
                   const res = JSON.parse(response);
                   if (res.success) {
                   currentFilePath = res.path;
+                  lastUnpackedDir = '';
+                  if (elBtnOpenFolder) elBtnOpenFolder.disabled = true;
                   elLblFilename.textContent = res.filename;
                   elLblFilename.title = res.path;
                   elBtnUnpack.disabled = false;
@@ -90,6 +94,7 @@ const elLoadingFill = document.getElementById('loading-fill');
 const elLoadingText = document.getElementById('loading-text');
 const elLblFilename = document.getElementById('lbl-filename');
 const elBtnUnpack = document.getElementById('btn-unpack');
+const elBtnOpenFolder = document.getElementById('btn-open-folder');
 const elLblTextures = document.getElementById('lbl-textures');
 const elLblSize = document.getElementById('lbl-size');
 
@@ -144,12 +149,13 @@ document.addEventListener('drop', (e) => {
     elDragOverlay.classList.remove('active');
     if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
         const file = e.dataTransfer.files[0];
-        if (!file.path) {
+        const droppedPath = (pyBridge && typeof pyBridge.get_file_path === 'function' ? pyBridge.get_file_path(file) : '') || file.path || '';
+        if (!droppedPath) {
             showToast('Drag & Drop native path blocked by browser security. Please use the Select File button instead.', 'error');
             return;
         }
-        if (file.path.toLowerCase().endsWith('.glb') || file.path.toLowerCase().endsWith('.gltf')) {
-            handleDroppedFile(file.path);
+        if (droppedPath.toLowerCase().endsWith('.glb') || droppedPath.toLowerCase().endsWith('.gltf')) {
+            handleDroppedFile(droppedPath);
         } else {
             showToast('Please drop a .glb or .gltf file', 'error');
         }
@@ -233,7 +239,9 @@ function handleDroppedFile(path) {
     log(`File dropped: ${path}`);
     
     currentFilePath = path;
-    const filename = path.split('/').pop();
+    lastUnpackedDir = '';
+    if (elBtnOpenFolder) elBtnOpenFolder.disabled = true;
+    const filename = path.split(/[\\/]/).pop();
     elLblFilename.textContent = filename;
     elLblFilename.title = path;
     elBtnUnpack.disabled = false;
@@ -346,6 +354,10 @@ function handleUnpackResponse(response) {
     try {
         const res = JSON.parse(response);
         if (res.success) {
+            if (res.out_dir) {
+                lastUnpackedDir = res.out_dir;
+                if (elBtnOpenFolder) elBtnOpenFolder.disabled = false;
+            }
             showToast("Unpack completed successfully!", 'success');
             log(res.message);
         } else {
@@ -360,6 +372,16 @@ function downloadTexture(index, name, dataUrl) {
     if (!pyBridge || !currentFilePath) return;
     showToast(`Saving ${name}...`, 'info');
     pyBridge.save_single_texture(currentFilePath, index, dataUrl, name);
+}
+
+function openUnpackedFolder() {
+    if (!pyBridge || !pyBridge.open_output_folder || !lastUnpackedDir) return;
+    pyBridge.open_output_folder(lastUnpackedDir, function(resStr) {
+        try {
+            const res = JSON.parse(resStr);
+            if (!res.success) showToast(res.error || 'Could not open folder', 'error');
+        } catch (e) {}
+    });
 }
 
 // --- 3D Viewer Logic ---
@@ -393,6 +415,7 @@ function init3DViewer() {
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     pmremGenerator.compileEquirectangularShader();
     scene.environment = pmremGenerator.fromScene(new RoomEnvironment()).texture;
+    pmremGenerator.dispose();
 
     gltfLoader = new GLTFLoader();
     

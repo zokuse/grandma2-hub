@@ -237,6 +237,17 @@ function showToast(message, type = 'default', duration = 3000) {
 function clearPatchList() {
     parsedUniverses = {};
     resetMoves();
+    dmxSearchQuery = '';
+    dmxSearchMatches = [];
+    dmxSearchIndex = 0;
+    const searchInput = document.getElementById('search-dmx-fixtures');
+    if (searchInput) searchInput.value = '';
+    const countEl = document.getElementById('dmx-search-count');
+    if (countEl) countEl.style.display = 'none';
+    const prevBtn = document.getElementById('btn-search-prev');
+    const nextBtn = document.getElementById('btn-search-next');
+    if (prevBtn) prevBtn.style.display = 'none';
+    if (nextBtn) nextBtn.style.display = 'none';
     renderPanels();
     activeUniversesList = [1];
     showEmptyUniverses = false;
@@ -652,6 +663,7 @@ function renderGrid() {
 
     container.appendChild(grid);
     refreshLiveCells(true);
+    applyDmxSearchHighlight(false);
 }
 
 function renderLegend() {
@@ -1471,3 +1483,112 @@ window.addEventListener('keydown', (e) => {
         }
     }
 });
+
+// ============================================================
+// Fixture Search & Jump
+// ============================================================
+let dmxSearchQuery = '';
+let dmxSearchMatches = [];
+let dmxSearchIndex = 0;
+
+function computeDmxSearchMatches() {
+    const q = dmxSearchQuery.trim().toLowerCase();
+    if (!q) return [];
+    const matches = [];
+    for (let u in parsedUniverses) {
+        (parsedUniverses[u] || []).forEach(f => {
+            const addr = `${f.universe}.${f.address}`;
+            const addrPad = `${f.universe}.${String(f.address).padStart(3, '0')}`;
+            if (
+                f.id.toLowerCase().includes(q) ||
+                (f.name && f.name.toLowerCase().includes(q)) ||
+                (f.type && f.type.toLowerCase().includes(q)) ||
+                (f.layer && f.layer.toLowerCase().includes(q)) ||
+                addr.includes(q) ||
+                addrPad.includes(q)
+            ) {
+                matches.push(f);
+            }
+        });
+    }
+    matches.sort((a, b) => a.universe - b.universe || a.address - b.address);
+    return matches;
+}
+
+function handleDmxSearch() {
+    const input = document.getElementById('search-dmx-fixtures');
+    dmxSearchQuery = input ? input.value : '';
+    dmxSearchMatches = computeDmxSearchMatches();
+    dmxSearchIndex = 0;
+    if (dmxSearchMatches.length > 0 && dmxSearchMatches[0].universe !== currentUniverse) {
+        changeUniverse(dmxSearchMatches[0].universe);
+    }
+    applyDmxSearchHighlight(true);
+}
+
+function stepDmxSearch(delta) {
+    if (dmxSearchMatches.length === 0) return;
+    dmxSearchIndex = (dmxSearchIndex + delta + dmxSearchMatches.length) % dmxSearchMatches.length;
+    const focused = dmxSearchMatches[dmxSearchIndex];
+    if (focused.universe !== currentUniverse) {
+        changeUniverse(focused.universe);
+    }
+    applyDmxSearchHighlight(true);
+}
+
+function onDmxSearchKey(e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        stepDmxSearch(e.shiftKey ? -1 : 1);
+    } else if (e.key === 'Escape') {
+        const input = document.getElementById('search-dmx-fixtures');
+        if (input) input.value = '';
+        handleDmxSearch();
+    }
+}
+
+function applyDmxSearchHighlight(scrollToFocus) {
+    const countEl = document.getElementById('dmx-search-count');
+    const prevBtn = document.getElementById('btn-search-prev');
+    const nextBtn = document.getElementById('btn-search-next');
+    const q = dmxSearchQuery.trim();
+
+    if (!q) {
+        if (countEl) countEl.style.display = 'none';
+        if (prevBtn) prevBtn.style.display = 'none';
+        if (nextBtn) nextBtn.style.display = 'none';
+        document.querySelectorAll('.fixture-block.is-patched').forEach(el => {
+            el.classList.remove('is-search-dim', 'is-search-match', 'is-search-focus');
+        });
+        return;
+    }
+
+    dmxSearchMatches = computeDmxSearchMatches();
+    if (dmxSearchIndex >= dmxSearchMatches.length) dmxSearchIndex = 0;
+
+    if (countEl) {
+        countEl.style.display = 'inline';
+        countEl.textContent = dmxSearchMatches.length > 0 ? `${dmxSearchIndex + 1} / ${dmxSearchMatches.length}` : '0 matches';
+    }
+    const hasMulti = dmxSearchMatches.length > 1;
+    if (prevBtn) prevBtn.style.display = hasMulti ? 'flex' : 'none';
+    if (nextBtn) nextBtn.style.display = hasMulti ? 'flex' : 'none';
+
+    const matchIds = new Set(dmxSearchMatches.map(f => f.id));
+    const focused = dmxSearchMatches[dmxSearchIndex] || null;
+    let focusEl = null;
+
+    document.querySelectorAll('.fixture-block.is-patched').forEach(el => {
+        const fid = el.dataset.fid;
+        const isMatch = matchIds.has(fid);
+        const isFocus = focused && fid === focused.id;
+        el.classList.toggle('is-search-dim', !isMatch);
+        el.classList.toggle('is-search-match', isMatch);
+        el.classList.toggle('is-search-focus', Boolean(isFocus));
+        if (isFocus && !focusEl) focusEl = el;
+    });
+
+    if (scrollToFocus && focusEl) {
+        focusEl.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+    }
+}

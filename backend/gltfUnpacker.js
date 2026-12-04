@@ -361,6 +361,7 @@ async function unpackGlb(filePath, sendProgress) {
     sendProgress("Unpack Complete!");
     return {
         success: true,
+        out_dir: outDir,
         message: `Successfully unpacked to ${outDir}, extracting ${extractedImages} textures.`
     };
 }

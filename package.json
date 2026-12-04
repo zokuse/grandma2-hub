@@ -56,7 +56,13 @@
       "!assets/home-app/src/**/*",
       "!assets/settings-app/src/**/*",
       "!**/*.map",
-      "!**/test-folder/**/*"
+      "!**/test-folder/**/*",
+      "!assets/lib/three.core.js",
+      "!assets/lib/three.module.js",
+      "!assets/lib/addons/controls/**/*",
+      "!assets/lib/addons/environments/**/*",
+      "!assets/lib/addons/loaders/**/*",
+      "!assets/lib/addons/utils/**/*"
     ],
     "publish": {
       "provider": "github",

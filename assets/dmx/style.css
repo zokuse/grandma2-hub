@@ -298,5 +298,13 @@ body.dmx-dragging, body.dmx-dragging .fixture-block.is-draggable { cursor: grabb
 .confirm-list { max-height: 200px; overflow-y: auto; }
 .confirm-note { font-size: 12px; color: var(--text-muted-color); margin: 12px 0 0; line-height: 1.5; }
 .confirm-note code { background: rgba(255,255,255,0.08); padding: 1px 5px; border-radius: 4px; font-size: 11px; }
+
+/* DMX fixture search / jump */
+.dmx-search-controls { display: flex; align-items: center; gap: 6px; }
+.dmx-search-count { font-size: 11px; font-weight: 600; color: var(--text-muted-color); font-variant-numeric: tabular-nums; margin-right: 2px; }
+.dmx-search-nav { min-height: 28px; min-width: 28px; padding: 2px 7px; font-size: 10px; }
+.fixture-block.is-search-dim { opacity: 0.22; }
+.fixture-block.is-search-match { outline: 1px solid var(--accent-color); outline-offset: -1px; }
+.fixture-block.is-search-focus { outline: 2px solid var(--accent-color); outline-offset: -1px; box-shadow: 0 0 12px rgba(253, 216, 53, 0.55); z-index: 5; }
 .confirm-actions { display: flex; gap: 8px; margin-top: 18px; }
 .confirm-actions button { flex: 1; }

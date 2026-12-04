@@ -106,7 +106,7 @@ function App() {
               </div>
               <div className="card-content">
                 <h2>PNG Extruder</h2>
-                <p>Convert transparent PNG silhouettes into scaled, textured 3D plates (.glb/.obj/.stl) ready for Capture, Blender, or 3D printing.</p>
+                <p>Convert transparent PNG silhouettes into scaled, textured 3D plates (.obj/.glb/.stl) ready for Syncronorm Depence, Capture, Blender, or 3D printing.</p>
               </div>
             </div>
           </div>
@@ -124,7 +124,7 @@ function App() {
               </div>
               <div className="card-content">
                 <h2>DMX Viewer</h2>
-                <p>Monitor live DMX outputs across all universes in real-time. An essential tool for tracing and debugging complex patch issues.</p>
+                <p>Inspect universe footprints with live Art-Net DMX levels, overlap warnings, fixture search, and drag-to-readdress straight to your MA2 console.</p>
               </div>
             </div>
 

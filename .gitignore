@@ -1,1 +1,6 @@
-node_modules/ndist/n.envn.DS_Storen.agents/ntesting/
+node_modules/
+dist/
+.env
+.DS_Store
+.agents/
+testing/

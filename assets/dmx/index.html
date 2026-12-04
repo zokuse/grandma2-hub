@@ -83,6 +83,15 @@
         <div class="glassy-surface workspace-container" style="display: flex; flex-direction: column; position: relative; height: calc(100vh - 120px); padding: 0; overflow: hidden;">
             <div class="workspace-header">
                 <div class="workspace-header-title">DMX UNIVERSE</div>
+                <div class="dmx-search-controls">
+                    <span id="dmx-search-count" class="dmx-search-count" style="display: none;"></span>
+                    <div class="search-wrapper">
+                        <input type="text" id="search-dmx-fixtures" class="search-input" placeholder="Search ID, Name, Type, or U.Ch..." oninput="handleDmxSearch()" onkeydown="onDmxSearchKey(event)">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    </div>
+                    <button type="button" class="btn-icon dmx-search-nav" id="btn-search-prev" onclick="stepDmxSearch(-1)" title="Previous match (Shift+Enter)" style="display: none;">▲</button>
+                    <button type="button" class="btn-icon dmx-search-nav" id="btn-search-next" onclick="stepDmxSearch(1)" title="Next match (Enter)" style="display: none;">▼</button>
+                </div>
             </div>
             <div class="workspace-viewport" style="flex-direction: column;">
                 <div class="table-scroll-wrapper" style="position: relative; flex-grow: 1; padding: 24px; overflow-y: auto; width: 100%;">

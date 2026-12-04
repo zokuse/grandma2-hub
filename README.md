@@ -16,16 +16,18 @@ A desktop companion tool built for MA Lighting GrandMA2 programmers. It seamless
   Monitor live Art-Net traffic on your network in real-time. Features a heat-mapped 512-channel DMX grid, smart network adapter binding, Node discovery via ArtPoll, and a fluid packets-per-second chart.
 - **Value Copier**
   Visually copy values using the `Fixture X At Fixture Y` syntax. Map source and destination fixtures directly from your imported MA2 layouts to build complex copying macros, then push them straight to the console.
-- **DMX View**
-  A visual footprint of your universes. Check channel occupancy, fixture counts, and color-coded layers at a glance.
+- **DMX Viewer**
+  A visual 512-channel universe map with live Art-Net input levels, channel overlap warnings, fixture search/jump, and drag-to-readdress directly to your MA2 console.
 - **Patch List**
-  Pull your current patch directly from the console and export clean, professional PDF reports for your crew and technicians.
+  Pull your current patch directly from the console, search/filter fixtures, and export clean, professional PDF reports for your crew.
 - **XYZ Injector**
   Map real-world 3D spatial coordinates from pre-viz software (like Capture) directly into your MA2 patch for pixel-perfect 3D environments.
 - **Timecode Creator**
   Generate MA2 XML timecode shows directly from REAPER `.rpp` project markers with auto-assigned sequences.
 - **glTF Unpacker**
   Easily unpack, extract textures, and manage `.glb`/`.gltf` 3D model files for MA2 3D environment integration.
+- **PNG Extruder**
+  Convert transparent PNG artwork into scaled, flat-shaded, textured 3D stage plates (`.obj` for Syncronorm Depence/Blender, `.glb` for Capture/MA3, and `.stl` for 3D printing).
 
 ---
 

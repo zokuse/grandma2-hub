@@ -198,7 +198,7 @@ function submitLogin() {
     };
     let loginStr = JSON.stringify(creds);
     
-    updateLoadingOverlay("Connecting to MA2...");
+    showLoading("Connecting to MA2...");
     pyBridge.pull_patch(loginStr);
 }
 

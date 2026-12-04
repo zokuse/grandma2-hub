@@ -65,6 +65,20 @@ function registerIpcHandlers() {
         }
     });
 
+    ipcMain.handle('test_ma2_connection', async (e, loginStr) => {
+        let socket = null;
+        try {
+            const creds = JSON.parse(loginStr);
+            socket = await ma2Client.telnetSession(creds);
+            socket.destroy();
+            socket = null;
+            return JSON.stringify({ success: true, message: `Connected to MA2 (${creds.ip})` });
+        } catch (err) {
+            if (socket) { try { socket.destroy(); } catch (x) {} }
+            return JSON.stringify({ success: false, error: err.message });
+        }
+    });
+
     ipcMain.handle('get_fixture_specs', async () => {
         try {
             if (!fs.existsSync(ma2Client.fixtureSpecsFile)) {

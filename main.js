@@ -105,13 +105,44 @@ app.whenReady().then(() => {
         }
     });
 
-    // ─── Update Restart Handler ────────────────────────────────────────────
+    // ─── Update Restart & Check Handlers ───────────────────────────────────
     ipcMain.on('restart-and-install', () => {
         try {
             const { autoUpdater } = require('electron-updater');
             autoUpdater.quitAndInstall();
         } catch (e) {
             console.error('[AutoUpdater] quitAndInstall failed:', e.message);
+        }
+    });
+
+    ipcMain.handle('check_for_updates', async () => {
+        try {
+            if (!app.isPackaged) {
+                return JSON.stringify({
+                    success: true,
+                    status: 'dev',
+                    message: 'Auto-update checks only run in installed builds.'
+                });
+            }
+            const { autoUpdater } = require('electron-updater');
+            const result = await autoUpdater.checkForUpdates();
+            const nextVer = result && result.updateInfo ? result.updateInfo.version : null;
+            if (nextVer && nextVer !== app.getVersion()) {
+                return JSON.stringify({
+                    success: true,
+                    status: 'available',
+                    version: nextVer,
+                    message: `Update v${nextVer} found — downloading...`
+                });
+            }
+            return JSON.stringify({
+                success: true,
+                status: 'up-to-date',
+                version: app.getVersion(),
+                message: `Up to date (v${app.getVersion()})`
+            });
+        } catch (err) {
+            return JSON.stringify({ success: false, error: err.message });
         }
     });
     
@@ -153,10 +184,18 @@ app.whenReady().then(() => {
 
         function clearUpdaterCache() {
             const localAppData = process.env.LOCALAPPDATA || path.join(app.getPath('home'), 'AppData', 'Local');
-            const updaterCacheDir = path.join(localAppData, `${app.name}-updater`);
-            if (fs.existsSync(updaterCacheDir)) {
-                fs.rmSync(updaterCacheDir, { recursive: true, force: true });
-                console.log('[AutoUpdater] Cleared updater cache after error');
+            const pkg = require('./package.json');
+            const cacheDirs = new Set([
+                `${pkg.name}-updater`,
+                `${app.name}-updater`,
+                'grandma2-hub-updater'
+            ]);
+            for (const dirName of cacheDirs) {
+                const updaterCacheDir = path.join(localAppData, dirName);
+                if (fs.existsSync(updaterCacheDir)) {
+                    fs.rmSync(updaterCacheDir, { recursive: true, force: true });
+                    console.log(`[AutoUpdater] Cleared updater cache: ${updaterCacheDir}`);
+                }
             }
         }
 

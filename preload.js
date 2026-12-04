@@ -92,6 +92,7 @@ function buildBridgeAPI() {
         pull_layout: makeInvoke('pull_layout'),
         pull_patch: makeInvoke('pull_patch'),
         save_global_credentials: makeInvoke('save_global_credentials'),
+        test_ma2_connection: makeInvoke('test_ma2_connection'),
         send_to_console: makeInvoke('send_to_console'),
         send_xyz_macro: makeInvoke('send_xyz_macro'),
         send_timecode_to_ma2: makeInvoke('send_timecode_to_ma2'),
@@ -160,7 +161,8 @@ contextBridge.exposeInMainWorld('electronUpdater', {
     onUpdateAvailable: (callback) => ipcRenderer.on('update-available', (event, info) => callback(info)),
     onDownloadProgress: (callback) => ipcRenderer.on('download-progress', (event, info) => callback(info)),
     onUpdateReady: (callback) => ipcRenderer.on('update-ready', (event, info) => callback(info)),
-    restartAndInstall: () => ipcRenderer.send('restart-and-install')
+    restartAndInstall: () => ipcRenderer.send('restart-and-install'),
+    checkForUpdates: () => ipcRenderer.invoke('check_for_updates')
 });
 
 contextBridge.exposeInMainWorld('electronWindow', {

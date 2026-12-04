@@ -151,7 +151,8 @@ body {
     overflow: hidden;
     width: 100%;
     max-width: 850px;
-    height: 480px; 
+    min-height: 480px;
+    height: auto;
 }
 
 .settings-left-panel {
@@ -198,6 +199,68 @@ body {
     letter-spacing: 1px;
     color: var(--text-muted-color);
     border: 1px solid rgba(255,255,255,0.05);
+}
+
+.btn-check-update {
+    z-index: 1;
+    margin-top: 12px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--surface-border);
+    color: var(--text-muted-color);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.btn-check-update:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: #666;
+    color: #fff;
+}
+.btn-check-update:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.update-check-status {
+    z-index: 1;
+    margin-top: 8px;
+    font-size: 11px;
+    text-align: center;
+    line-height: 1.35;
+    max-width: 240px;
+    color: var(--text-muted-color);
+}
+.update-check-status.ok { color: var(--success-color); }
+.update-check-status.info { color: var(--info-color); }
+.update-check-status.err { color: var(--error-color); }
+
+.test-result-banner {
+    margin-top: 12px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    line-height: 1.4;
+    border: 1px solid var(--surface-border);
+    background: rgba(0, 0, 0, 0.35);
+    color: var(--text-muted-color);
+}
+.test-result-banner.testing {
+    border-color: rgba(41, 182, 246, 0.35);
+    color: var(--info-color);
+}
+.test-result-banner.ok {
+    border-color: rgba(0, 230, 118, 0.4);
+    background: rgba(0, 230, 118, 0.08);
+    color: var(--success-color);
+}
+.test-result-banner.err {
+    border-color: rgba(255, 82, 82, 0.4);
+    background: rgba(255, 82, 82, 0.08);
+    color: var(--error-color);
 }
 
 .settings-right-panel {

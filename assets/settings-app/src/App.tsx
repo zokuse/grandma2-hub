@@ -9,6 +9,11 @@ function App() {
   
   const [saveStatus, setSaveStatus] = useState('Save Credentials');
   const [clearStatus, setClearStatus] = useState('Clear Connection');
+  const [testStatus, setTestStatus] = useState<'idle' | 'testing' | 'ok' | 'err'>('idle');
+  const [testMessage, setTestMessage] = useState('');
+  const [updateChecking, setUpdateChecking] = useState(false);
+  const [updateCheckMsg, setUpdateCheckMsg] = useState('');
+  const [updateCheckKind, setUpdateCheckKind] = useState<'' | 'ok' | 'info' | 'err'>('');
 
   useEffect(() => {
     let checkInterval: number;
@@ -52,18 +57,20 @@ function App() {
     return () => clearInterval(checkInterval);
   }, []);
 
-  const handleSave = () => {
-    if (!window.pyBridge) return;
-    
+  const buildCreds = () => {
     const finalIp = ip || "127.0.0.1";
     const finalUser = user || "administrator";
     const finalPass = password || "admin";
-    
-    const creds = {
-      ip: finalIp.split(' ')[0].trim(), 
+    return {
+      ip: finalIp.split(' ')[0].trim(),
       user: finalUser.trim(),
       password: finalPass
     };
+  };
+
+  const handleSave = () => {
+    if (!window.pyBridge) return;
+    const creds = buildCreds();
     
     setSaveStatus("Saving...");
     
@@ -95,8 +102,62 @@ function App() {
       setPassword("");
       
       setClearStatus("Cleared!");
+      setTestStatus('idle');
+      setTestMessage('');
       setTimeout(() => setClearStatus("Clear Connection"), 2000);
     });
+  };
+
+  const handleTestConnection = () => {
+    if (!window.pyBridge || !window.pyBridge.test_ma2_connection || testStatus === 'testing') return;
+    const creds = buildCreds();
+    setTestStatus('testing');
+    setTestMessage(`Connecting to ${creds.ip}:30000...`);
+    window.pyBridge.test_ma2_connection(JSON.stringify(creds), (resStr) => {
+      try {
+        const res = JSON.parse(resStr);
+        if (res.success) {
+          setTestStatus('ok');
+          setTestMessage(res.message || `Connected to MA2 (${creds.ip})`);
+        } else {
+          setTestStatus('err');
+          setTestMessage(res.error || 'Connection failed');
+        }
+      } catch (e) {
+        setTestStatus('err');
+        setTestMessage('Invalid response from backend');
+      }
+    });
+  };
+
+  const handleCheckUpdates = async () => {
+    const checker = window.electronUpdater?.checkForUpdates;
+    if (!checker || updateChecking) return;
+    setUpdateChecking(true);
+    setUpdateCheckKind('info');
+    setUpdateCheckMsg('Checking GitHub...');
+    try {
+      const resStr = await checker();
+      const res = JSON.parse(resStr);
+      if (!res.success) {
+        setUpdateCheckKind('err');
+        setUpdateCheckMsg(res.error || 'Update check failed');
+      } else if (res.status === 'available') {
+        setUpdateCheckKind('info');
+        setUpdateCheckMsg(res.message || `Update v${res.version} found`);
+      } else if (res.status === 'dev') {
+        setUpdateCheckKind('info');
+        setUpdateCheckMsg(res.message || 'Dev mode');
+      } else {
+        setUpdateCheckKind('ok');
+        setUpdateCheckMsg(res.message || 'Up to date');
+      }
+    } catch (err: any) {
+      setUpdateCheckKind('err');
+      setUpdateCheckMsg(err?.message || 'Update check failed');
+    } finally {
+      setUpdateChecking(false);
+    }
   };
 
   return (
@@ -114,6 +175,19 @@ function App() {
           <div className="settings-version-tag">
             V {(window as any).appVersion || '1.0.0'}
           </div>
+          <button
+            type="button"
+            className="btn-check-update"
+            onClick={handleCheckUpdates}
+            disabled={updateChecking}
+          >
+            {updateChecking ? 'Checking...' : 'Check for Updates'}
+          </button>
+          {updateCheckMsg && (
+            <div className={`update-check-status ${updateCheckKind}`}>
+              {updateCheckMsg}
+            </div>
+          )}
         </div>
 
         {/* RIGHT PANEL */}
@@ -185,6 +259,14 @@ function App() {
               {clearStatus}
             </button>
             <button 
+              className="btn-glass-info btn-icon btn-clear-animated" 
+              style={{ padding: '0 20px', borderRadius: '8px', border: '1px solid rgba(41, 182, 246, 0.4)' }} 
+              onClick={handleTestConnection}
+              disabled={testStatus === 'testing'}
+            >
+              {testStatus === 'testing' ? 'Testing...' : 'Test'}
+            </button>
+            <button 
               className="btn-primary btn-save-animated" 
               style={{ borderRadius: '8px' }} 
               onClick={handleSave}
@@ -192,6 +274,11 @@ function App() {
               {saveStatus}
             </button>
           </div>
+          {testMessage && (
+            <div className={`test-result-banner ${testStatus}`}>
+              {testMessage}
+            </div>
+          )}
 
         </div>
       </div>
