@@ -40,15 +40,14 @@ export function buildFollowUpCommands(sequenceIndex, options = {}) {
         }
     }
 
-    if (label) {
+    const hasSequences = exportMode.includes('main') || exportMode.includes('sub');
+
+    if (hasSequences && label) {
         commands.push(`Label Sequence ${sequenceIndex} "${sanitizeQuotes(label)}"`);
     }
 
-    if (executor && executor.page && executor.number) {
+    if (hasSequences && executor && executor.page && executor.number) {
         commands.push(`Assign Sequence ${sequenceIndex} At Executor ${executor.page}.${executor.number}`);
-        if (timecodeIndex) {
-            commands.push(`Assign Executor ${executor.page}.${executor.number} At Timecode ${timecodeIndex} Track 1`);
-        }
     }
 
     return commands;

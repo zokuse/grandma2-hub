@@ -102,7 +102,7 @@ function App() {
       <div className="titlebar">
         <div className="titlebar-left">
           <img src="../../icon.ico" className="titlebar-icon-img" alt="App Icon" />
-          <span className="titlebar-title">MA2 Hub</span>
+          <span className="titlebar-title">MA2 Hub{activeTab !== 'home' ? ` — ${TOOLS.find(t => t.id === activeTab)?.label || ''}` : ''}</span>
         </div>
         <div className="window-controls">
           <button onClick={() => (window as any).electronWindow?.minimize()} title="Minimize">
@@ -138,6 +138,7 @@ function App() {
             <button
               key={tool.id}
               className={`nav-btn ${activeTab === tool.id ? 'active' : ''}`}
+              title={tool.label}
               onClick={() => {
                 setActiveTab(tool.id!);
                 setLoadedTabs(prev => new Set(prev).add(tool.id!));

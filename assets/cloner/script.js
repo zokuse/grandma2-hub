@@ -328,7 +328,7 @@ function togglePoolPanel(forceState) {
 function handleSearch() {
     const term = document.getElementById('search-fixtures').value.toLowerCase();
     const fixtureElements = Array.from(document.querySelectorAll('.draggable-fixture'));
-    const listElements = Array.from(document.querySelectorAll('#fixture-list .subscription-item'));
+    const listElements = Array.from(document.querySelectorAll('#fixture-list .list-item'));
     const fixturesMap = new Map(fixtures.map(f => [f.uid, f]));
     
     requestAnimationFrame(() => {

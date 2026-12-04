@@ -280,11 +280,12 @@ function registerIpcHandlers() {
     });
 
     ipcMain.handle('pull_layout', async (e, loginStr, layoutId) => {
+        let socket = null;
         try {
             const creds = JSON.parse(loginStr);
             ma2Client.saveCredentials(creds);
             
-            const socket = await ma2Client.telnetSession(creds, msg => e.senderFrame.send('progress_update', msg));
+            socket = await ma2Client.telnetSession(creds, msg => e.senderFrame.send('progress_update', msg));
             
             e.senderFrame.send('progress_update', `Exporting Layout ${layoutId}...`);
             const exportRes = await socket.sendCommand(`Export Layout ${layoutId} "cloner_temp_layout" /noconfirm`, 10000);
@@ -316,15 +317,18 @@ function registerIpcHandlers() {
             e.senderFrame.send('layout_pulled', JSON.stringify({ success: true, data: data, showName: showName }));
         } catch (err) {
             e.senderFrame.send('layout_pulled', JSON.stringify({ success: false, error: err.message }));
+        } finally {
+            if (socket && !socket.destroyed) { try { socket.destroy(); } catch (_) {} } socket = null;
         }
     });
 
     ipcMain.handle('pull_patch', async (e, loginStr) => {
+        let socket = null;
         try {
             const creds = JSON.parse(loginStr);
             ma2Client.saveCredentials(creds);
             
-            const socket = await ma2Client.telnetSession(creds, msg => e.senderFrame.send('progress_update', msg));
+            socket = await ma2Client.telnetSession(creds, msg => e.senderFrame.send('progress_update', msg));
             
             e.senderFrame.send('progress_update', "Navigating to Patch Layers...");
             await socket.sendCommand('CD Root');
@@ -364,6 +368,8 @@ function registerIpcHandlers() {
             e.senderFrame.send('patch_pulled', JSON.stringify({ success: true, data: data, showName: showName }));
         } catch (err) {
             e.senderFrame.send('patch_pulled', JSON.stringify({ success: false, error: err.message }));
+        } finally {
+            if (socket && !socket.destroyed) { try { socket.destroy(); } catch (_) {} } socket = null;
         }
     });
 
@@ -481,12 +487,16 @@ function registerIpcHandlers() {
             const creds = JSON.parse(loginStr);
             ma2Client.saveCredentials(creds);
             const macros = JSON.parse(macrosJson);
+            let socket = null;
+            let blindEditActive = false;
+            try {
             let currentBaseId = baseIdStr ? parseInt(baseIdStr) : null;
             
-            const socket = await ma2Client.telnetSession(creds, msg => e.senderFrame.send('progress_update', msg));
+            socket = await ma2Client.telnetSession(creds, msg => e.senderFrame.send('progress_update', msg));
             e.senderFrame.send('progress_update', "Flushing Programmer...");
             await socket.sendCommand('ClearAll');
             await socket.sendCommand('BlindEdit On');
+            blindEditActive = true;
 
             for (let i = 0; i < macros.length; i++) {
                 const m = macros[i];
@@ -509,8 +519,17 @@ function registerIpcHandlers() {
             }
             
             await socket.sendCommand('BlindEdit Off', 15000);
+            blindEditActive = false;
             await new Promise(r => setTimeout(r, 1000));
             socket.destroy();
+            } catch (innerErr) {
+                if (socket && !socket.destroyed && blindEditActive) {
+                    try { await socket.sendCommand('BlindEdit Off', 3000); } catch (_) {}
+                }
+                throw innerErr;
+            } finally {
+                if (socket && !socket.destroyed) { try { socket.destroy(); } catch (_) {} } socket = null;
+            }
             e.senderFrame.send('macros_sent', JSON.stringify({ success: true, message: `Successfully sent ${macros.length} macros to MA2!` }));
         } catch (err) {
             e.senderFrame.send('macros_sent', JSON.stringify({ success: false, error: err.message }));
@@ -522,11 +541,15 @@ function registerIpcHandlers() {
             const creds = JSON.parse(loginStr);
             ma2Client.saveCredentials(creds);
             const mappings = JSON.parse(mappingsJson);
+            let socket = null;
+            let blindEditActive = false;
+            try {
             
-            const socket = await ma2Client.telnetSession(creds, msg => e.senderFrame.send('progress_update', msg));
+            socket = await ma2Client.telnetSession(creds, msg => e.senderFrame.send('progress_update', msg));
             e.senderFrame.send('progress_update', "Flushing Programmer...");
             await socket.sendCommand('ClearAll');
             await socket.sendCommand('BlindEdit On');
+            blindEditActive = true;
 
             let count = 0;
             const keys = Object.keys(mappings);
@@ -552,8 +575,17 @@ function registerIpcHandlers() {
             }
             
             await socket.sendCommand('BlindEdit Off', 15000);
+            blindEditActive = false;
             await new Promise(r => setTimeout(r, 1000));
             socket.destroy();
+            } catch (innerErr) {
+                if (socket && !socket.destroyed && blindEditActive) {
+                    try { await socket.sendCommand('BlindEdit Off', 3000); } catch (_) {}
+                }
+                throw innerErr;
+            } finally {
+                if (socket && !socket.destroyed) { try { socket.destroy(); } catch (_) {} } socket = null;
+            }
             e.senderFrame.send('macros_sent', JSON.stringify({ success: true, message: `Successfully pushed XYZ positions for ${count} fixtures to MA2!` }));
         } catch (err) {
             e.senderFrame.send('macros_sent', JSON.stringify({ success: false, error: err.message }));
@@ -570,10 +602,13 @@ function registerIpcHandlers() {
                 fs.mkdirSync(ma2Client.layoutDir, { recursive: true });
             }
             const filename = "tc_creator_temp.xml";
-            const filePath = path.join(ma2Client.layoutDir, filename);
+            let socket = null;
+            let filePath = null;
+            try {
+            filePath = path.join(ma2Client.layoutDir, filename);
             fs.writeFileSync(filePath, xmlData, 'utf8');
 
-            const socket = await ma2Client.telnetSession(creds, msg => e.senderFrame.send('progress_update', msg));
+            socket = await ma2Client.telnetSession(creds, msg => e.senderFrame.send('progress_update', msg));
             
             const doMain = settings.exportMode.includes('main') || settings.exportMode.includes('sub');
             const doTc = !settings.exportMode.includes('only') || settings.exportMode === 'tc-only' || settings.exportMode.includes('tc');
@@ -610,6 +645,10 @@ function registerIpcHandlers() {
             
             try { fs.unlinkSync(filePath); } catch(err) {}
 
+            } finally {
+                if (socket && !socket.destroyed) { try { socket.destroy(); } catch (_) {} } socket = null;
+                try { if (filePath && fs.existsSync(filePath)) fs.unlinkSync(filePath); } catch (_) {}
+            }
             if (followUpErrors > 0) {
                 e.senderFrame.send('macros_sent', JSON.stringify({ success: true, message: `Timecode imported, but ${followUpErrors} styling commands failed. Check executor/cue states.` }));
             } else {

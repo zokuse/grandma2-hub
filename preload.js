@@ -27,13 +27,15 @@ const signalToInvokeMap = {
     artnet_error: ['artnet_start']
 };
 
+const broadcastChannels = new Set(['artnet_universe_data', 'artnet_node_update', 'artnet_error']);
+
 // Register ONE listener per channel, broadcasting to all registered callbacks
 Object.keys(signalCallbacks).forEach(channel => {
     ipcRenderer.on(channel, (e, ...args) => {
         signalCallbacks[channel] = signalCallbacks[channel].filter(obj => !obj.dead);
         signalCallbacks[channel].forEach(obj => {
             let matches = false;
-            if (signalToInvokeMap[channel]) {
+            if (broadcastChannels.has(channel)) { matches = true; } else if (signalToInvokeMap[channel]) {
                 matches = signalToInvokeMap[channel].some(invokeCh => activeRequesterByChannel[invokeCh] === obj.myId);
             }
             if (matches) {
@@ -180,4 +182,37 @@ if (window !== window.top) {
     document.addEventListener('click', () => {
         window.parent.postMessage({ type: 'iframe-click' }, '*');
     }, { passive: true });
+
+    const closeModalOverlay = (overlay) => {
+        if (!overlay) return;
+        const closeBtn = overlay.querySelector('.modal-close');
+        if (closeBtn) closeBtn.click();
+        else overlay.classList.remove('active');
+    };
+
+    document.addEventListener('click', (e) => {
+        if (e.target && e.target.nodeType === 1 && e.target.matches('.modal-overlay.active:not(#loading-overlay)')) {
+            closeModalOverlay(e.target);
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.defaultPrevented) return;
+        if (e.key === 'Escape') {
+            const modals = document.querySelectorAll('.modal-overlay.active:not(#loading-overlay)');
+            if (modals.length > 0) {
+                e.preventDefault();
+                closeModalOverlay(modals[modals.length - 1]);
+            }
+        } else if (e.key === 'Enter') {
+            const activeEl = document.activeElement;
+            if (activeEl && activeEl.tagName === 'INPUT' && activeEl.closest('#login-modal.active')) {
+                const submitBtn = document.querySelector('#login-modal button[onclick*="submitLogin"]');
+                if (submitBtn && !submitBtn.disabled) {
+                    e.preventDefault();
+                    submitBtn.click();
+                }
+            }
+        }
+    });
 }

@@ -210,7 +210,7 @@ function App() {
                 list="ip-list"
                 value={ip}
                 onChange={(e) => setIp(e.target.value)}
-                onFocus={() => setIp('')}
+                onFocus={(e) => e.target.select()}
               />
               <datalist id="ip-list">
                 {ipList.map(item => (

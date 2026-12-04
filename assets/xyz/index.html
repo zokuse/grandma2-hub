@@ -64,7 +64,7 @@
                         <input type="text" id="search-input" class="search-input" placeholder="Search ID or type..." oninput="handleSearch()">
                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                     </div>
-                    <button class="btn-icon" id="btn-show-unmatched" onclick="toggleFilterUnmatched()">Show Unmatched</button>
+                    <button class="btn-icon" id="btn-show-unmatched" onclick="toggleFilterUnmatched()" title="Filter table to show only unmatched fixtures">Show Unmatched</button>
                 </div>
 
                 <div class="stats-container">
@@ -160,7 +160,7 @@
             <h2 class="modal-header-title">MA2 Console Login</h2>
             <div class="form-group">
                 <label for="login-ip">IP Address</label>
-                <input type="text" id="login-ip" class="form-control" placeholder="Select or type IP..." list="ip-list" onfocus="this.value=''">
+                <input type="text" id="login-ip" class="form-control" placeholder="Select or type IP..." list="ip-list" onfocus="this.select()">
                 <datalist id="ip-list"></datalist>
             </div>
             <div class="form-group">

@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+/* System font stack (offline-safe across FOH/venue networks) */
 *, *::before, *::after { box-sizing: border-box; }
 
 /* ===== TOUCH / POINTER GLOBAL DEFAULTS ===== */
@@ -32,7 +32,7 @@ button, .btn-header, .btn-icon, .btn-primary, .btn-accent-action,
 body { 
     background-color: #0f0f0f; 
     color: var(--text-color); 
-    font-family: "Inter", sans-serif; 
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif; 
     margin: 0; 
     padding: var(--space-l); 
     position: relative; 
@@ -160,7 +160,7 @@ body {
     padding-top: 20px;
 }
 .app-footer p {
-    font-family: 'Inter', sans-serif;
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
     font-size: 0.85rem;
     color: #666;
     margin: 0;
@@ -216,7 +216,7 @@ body {
 }
 
 .app-header h1 {
-    font-family: 'Outfit', sans-serif;
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
     font-size: 2.2rem;
     font-weight: 700;
     margin: 0;
@@ -229,7 +229,7 @@ body {
 }
 
 .subtitle {
-    font-family: 'Inter', sans-serif;
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
     font-size: 0.95rem;
     color: #9e9e9e;
     max-width: 600px;
@@ -320,7 +320,7 @@ body {
 }
 
 .card-content h2 {
-    font-family: 'Outfit', sans-serif;
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
     font-size: 1.1rem;
     font-weight: 600;
     color: #ffffff;
@@ -328,7 +328,7 @@ body {
 }
 
 .card-content p {
-    font-family: 'Inter', sans-serif;
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
     font-size: 0.85rem;
     color: #b0b0b0;
     margin: 0;
